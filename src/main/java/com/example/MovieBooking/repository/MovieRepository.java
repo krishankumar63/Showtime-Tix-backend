@@ -20,7 +20,7 @@ public interface MovieRepository extends JpaRepository<Movie, Long> {
     List<Movie> findByTitleContainingIgnoreCase(String title);
 
     // Fetch only movies that have active shows scheduled from the current time onwards
-    @Query("SELECT DISTINCT m FROM Movie m INNER JOIN Show s ON s.movie.id = m.id WHERE s.startTime > :now")
-    List<Movie> findMoviesWithActiveShows(@Param("now") LocalDateTime now);
+    @Query("SELECT DISTINCT m FROM Movie m INNER JOIN Show s ON s.movie.id = m.id")
+    List<Movie> findMoviesWithActiveShows();
 
 }

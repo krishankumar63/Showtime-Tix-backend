@@ -84,8 +84,7 @@ public class MovieService {
     @Cacheable(cacheNames = "movies", key = "'all'")
     public List<MovieResponseDto> getAllMovies() {
         //only fetch movies that have at least one active show
-        LocalDateTime now = LocalDateTime.now();
-        List<Movie> movies = movieRepository.findMoviesWithActiveShows(now);
+        List<Movie> movies = movieRepository.findMoviesWithActiveShows();
         return movies.stream()
                 .map(this::convertToDto)
                 .toList();
