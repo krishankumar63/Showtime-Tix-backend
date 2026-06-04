@@ -1,0 +1,65 @@
+package com.example.MovieBooking.entity;
+
+import com.example.MovieBooking.entity.type.AuthProvider;
+import com.example.MovieBooking.entity.type.Role;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "users")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString(exclude = "bookings") //incase if we want to print user object
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String username;
+
+    @Column(nullable = true) // Null for Google OAuth users
+    private String password;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Enumerated(EnumType.STRING)
+    private AuthProvider providerType;
+
+    private String providerId; //This field stores the unique user ID given by the OAuth provider
+
+
+    @ElementCollection(fetch = FetchType.EAGER) // EAGER is often best for security roles
+    @CollectionTable(
+            name = "user_roles", // This will be the name of the new table
+            joinColumns = @JoinColumn(name = "user_id") // Foreign key column to this User
+    )
+    @Column(name = "role", nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    private Set<Role> roles = new HashSet<>();
+
+    @Column(length = 512)
+    private String refreshToken;
+    private Instant refreshTokenExpiry;
+
+
+    //Relationships
+    @OneToMany(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY
+    )
+    private List<Booking> bookings = new ArrayList<>();
+
+
+}
