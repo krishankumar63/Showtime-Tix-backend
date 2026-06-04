@@ -7,6 +7,7 @@ import com.example.MovieBooking.entity.*;
 import com.example.MovieBooking.entity.type.SeatStatus;
 import com.example.MovieBooking.repository.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ShowService {
@@ -90,6 +92,7 @@ public class ShowService {
                 .collect(Collectors.toList());
 
         showSeatRepository.saveAll(showSeatsToSave);
+        log.info("Created new Show with ID: {} with {} seats", savedShow.getId(), showSeatsToSave.size());
         return mapToShowResponseDto(savedShow);
     }
 
@@ -112,6 +115,7 @@ public class ShowService {
         LocalDateTime start = (date != null) ? date.atStartOfDay() : null;
         LocalDateTime end = (date != null) ? date.atTime(LocalTime.MAX) : null;
 
+        log.info("Fetching shows with filters - Movie ID: {}, City: {}, Theater ID: {}, Date: {}", movieId, city, theaterId, date);
         List<Show> shows = showRepository.findFilteredShows(movieId, city, theaterId, start, end);
 
         return shows.stream()
@@ -139,6 +143,7 @@ public class ShowService {
     @Transactional(readOnly = true)
     public List<ShowSeatDto> getSeatsForShow(Long showId) {
         List<ShowSeat> showSeats = showSeatRepository.findByShowId(showId);
+        log.info("Fetched {} seats for Show ID: {}", showSeats.size(), showId);
         return showSeats.stream()
                 .map(showSeat -> {
                     ShowSeatDto dto = modelMapper.map(showSeat, ShowSeatDto.class);
@@ -172,6 +177,7 @@ public class ShowService {
         }
 
         Show savedShow = showRepository.save(show);
+        log.info("Updated Show with ID: {}", savedShow.getId());
         return mapToShowResponseDto(savedShow);
     }
 
@@ -179,8 +185,10 @@ public class ShowService {
     @CacheEvict(cacheNames = "shows", allEntries = true)
     public void deleteShow(Long showId) {
         if (showSeatRepository.existsByShowIdAndStatus(showId, SeatStatus.BOOKED)) {
+            log.warn("Attempted to delete Show ID: {} which has active bookings", showId);
             throw new RuntimeException("Cannot delete show with active bookings.");
         }
+        log.info("Deleting Show with ID: {}", showId);
         showRepository.deleteById(showId);
     }
 

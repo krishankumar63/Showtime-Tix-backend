@@ -1,5 +1,6 @@
 package com.example.MovieBooking.ExceptionHandeling;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -10,39 +11,53 @@ import org.springframework.web.context.request.WebRequest;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(SeatAlreadyBookedException.class)
-    public ResponseEntity<ErrorDetailsDto> handleSeatAlreadyBooked(SeatAlreadyBookedException ex, WebRequest request) {
+    public ResponseEntity<ErrorDetailsDto> handleSeatAlreadyBooked(
+            SeatAlreadyBookedException ex,
+            WebRequest request) {
+
+        log.warn("Seat already booked: {}", ex.getMessage());
+
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
                 ex.getMessage(),
                 request.getDescription(false)
         );
-        return new ResponseEntity<>(errorDetails, HttpStatus.CONFLICT); // 409 Conflict
+
+        return new ResponseEntity<>(errorDetails, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(PaymentInitializationException.class)
-    public ResponseEntity<ErrorDetailsDto> handlePaymentFailed(PaymentInitializationException ex, WebRequest request) {
+    public ResponseEntity<ErrorDetailsDto> handlePaymentFailed(
+            PaymentInitializationException ex,
+            WebRequest request) {
+
+        log.error("Payment initialization failed: {}", ex.getMessage(), ex);
+
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
                 ex.getMessage(),
                 request.getDescription(false)
         );
-        return new ResponseEntity<>(errorDetails, HttpStatus.PAYMENT_REQUIRED); // 402 Payment Required
+
+        return new ResponseEntity<>(errorDetails, HttpStatus.PAYMENT_REQUIRED);
     }
 
-    // first Handle Specific Exceptions (like User not found)
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ErrorDetailsDto> handleUsernameNotFoundException(
             UsernameNotFoundException exception,
-            WebRequest webRequest){
+            WebRequest webRequest) {
+
+        log.warn("Username not found: {}", exception.getMessage());
 
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
                 exception.getMessage(),
-                webRequest.getDescription(false) // This gets the URL (e.g., 'uri=/api/auth/login')
+                webRequest.getDescription(false)
         );
 
         return new ResponseEntity<>(errorDetails, HttpStatus.NOT_FOUND);
@@ -53,21 +68,23 @@ public class GlobalExceptionHandler {
             OAuth2UserException exception,
             WebRequest webRequest) {
 
+        log.warn("OAuth2 user exception: {}", exception.getMessage());
+
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
-                exception.getMessage(), // This will be "This account is linked with Google..."
+                exception.getMessage(),
                 webRequest.getDescription(false)
         );
 
-        // Using UNAUTHORIZED (401) is best for login issues
         return new ResponseEntity<>(errorDetails, HttpStatus.UNAUTHORIZED);
     }
 
-    // Handle Security Exceptions (403 Forbidden)
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorDetailsDto> handleAccessDeniedException(
             AccessDeniedException exception,
-            WebRequest webRequest){
+            WebRequest webRequest) {
+
+        log.warn("Access denied: {}", exception.getMessage());
 
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
@@ -78,29 +95,28 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(errorDetails, HttpStatus.FORBIDDEN);
     }
 
-    // Handle Generic RuntimeExceptions (e.g., your "Movie not found" error)
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorDetailsDto> handleRuntimeException(
             RuntimeException exception,
-            WebRequest webRequest){
+            WebRequest webRequest) {
+
+        log.error("Runtime exception occurred: {}", exception.getMessage(), exception);
 
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),
-                exception.getMessage(), // This will show "Movie not found" etc.
+                exception.getMessage(),
                 webRequest.getDescription(false)
         );
 
         return new ResponseEntity<>(errorDetails, HttpStatus.BAD_REQUEST);
     }
 
-    // Handle All Other Exceptions (Global catch-all)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDetailsDto> handleGlobalException(
             Exception exception,
-            WebRequest webRequest){
-        //ya abhi add kia hai
-        System.err.println("CRITICAL ENTRY ERROR: " + exception.getMessage());
-        exception.printStackTrace(); // This MUST show up in your console now
+            WebRequest webRequest) {
+
+        log.error("Unhandled exception occurred", exception);
 
         ErrorDetailsDto errorDetails = new ErrorDetailsDto(
                 LocalDateTime.now(),

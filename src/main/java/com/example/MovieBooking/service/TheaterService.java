@@ -5,6 +5,7 @@ import com.example.MovieBooking.dto.responseDto.TheaterResponseDto;
 import com.example.MovieBooking.entity.Theater;
 import com.example.MovieBooking.repository.TheaterRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TheaterService {
@@ -35,6 +37,7 @@ public class TheaterService {
         theater.setCity(requestDto.getCity());
 
         Theater savedTheater = theaterRepository.save(theater);
+        log.info("Added new theater: {}", savedTheater.getName());
 
         return modelMapper.map(savedTheater, TheaterResponseDto.class);
     }
@@ -65,6 +68,7 @@ public class TheaterService {
         if (!theaterRepository.existsById(id)) {
             throw new RuntimeException("Theater not found with id: " + id);
         }
+        log.info("Deleting theater with id: {}", id);
         theaterRepository.deleteById(id);
     }
 
@@ -73,6 +77,7 @@ public class TheaterService {
     @Cacheable(cacheNames = "theaters", key = "'city-' + #city")
     public List<TheaterResponseDto> findTheatersByCity(String city) {
         List<Theater> theaters = theaterRepository.findByCity(city);
+        log.info("Finding theaters in city: {}", city);
         return theaters.stream()
                 .map(theater -> modelMapper.map(theater, TheaterResponseDto.class))
                 .toList();

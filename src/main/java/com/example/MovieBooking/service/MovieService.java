@@ -8,6 +8,7 @@ import com.example.MovieBooking.dto.responseDto.MovieResponseDto;
 import com.example.MovieBooking.entity.Movie;
 import com.example.MovieBooking.repository.MovieRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MovieService {
@@ -106,6 +108,8 @@ public class MovieService {
 
     @Cacheable(cacheNames = "movies", key = "'search-' + #title")
     public List<MovieResponseDto> searchMovies(String title) {
+        log.info("Searching movies with title containing: {}", title);
+
         return movieRepository.findByTitleContainingIgnoreCase(title)
                 .stream()
                 .map(this::convertToDto)

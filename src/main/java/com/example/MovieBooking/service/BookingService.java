@@ -16,6 +16,7 @@ import com.example.MovieBooking.repository.ShowSeatRepository;
 import com.example.MovieBooking.repository.UserRepository;
 import com.stripe.exception.StripeException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
@@ -43,6 +45,8 @@ public class BookingService {
 
         Show show = showRepository.findById(bookingRequestDto.getShowId())
                 .orElseThrow(() -> new RuntimeException("Show not found"));
+
+        log.info("Initiating booking for user: {}, show: {}, requested seats: {}", userEmail, show.getId(), bookingRequestDto.getShowSeatIds());
 
         // Acquire lock on selected ShowSeats
         List<ShowSeat> lockedSeats = new ArrayList<>();
@@ -95,6 +99,8 @@ public class BookingService {
             showSeatRepository.saveAll(lockedSeats);
 
 
+            log.info("payment intent created successfully for booking: {}, amount: {}", booking.getId(), totalAmount);
+
             // return client secret to frontend for payment processing
             BookingResponseDto response = mapToBookingResponseDto(savedBooking, lockedSeats);
             response.setClientSecret(clientSecret);
@@ -102,6 +108,8 @@ public class BookingService {
 
         } catch (StripeException e) {
             //Stripe Exception is a checked exception , so it needs handeling
+            log.error("Stripe payment initialization failed: {}", e.getMessage(), e);
+
             System.err.println("CRITICAL BOOKING ERROR: " + e.getMessage());
             e.printStackTrace();
             throw new PaymentInitializationException("Payment initialization failed.");
@@ -123,6 +131,7 @@ public class BookingService {
         }
 
         Booking confirmedBooking = bookingRepository.save(booking);
+        log.info("Booking confirmed: {}, seats booked: {}", confirmedBooking.getId(), seats.size());
 
         return mapToBookingResponseDto(confirmedBooking, seats);
     }
@@ -178,6 +187,7 @@ public class BookingService {
 
         booking.setBookingStatus(BookingStatus.CANCELLED);
         Booking cancelledBooking = bookingRepository.save(booking);
+        log.info("Booking cancelled: {}, seats released: {}", cancelledBooking.getId(), seatsToRelease.size());
 
         return mapToBookingResponseDto(cancelledBooking, seatsToRelease);
     }

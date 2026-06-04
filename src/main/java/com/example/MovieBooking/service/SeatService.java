@@ -6,6 +6,7 @@ import com.example.MovieBooking.entity.Screen;
 import com.example.MovieBooking.entity.Seat;
 import com.example.MovieBooking.repository.ScreenRepository;
 import com.example.MovieBooking.repository.SeatRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class SeatService {
 
@@ -46,6 +48,7 @@ public class SeatService {
 
     public List<SeatResponseDto> getSeatsByScreen(Long screenId) {
         // fetch seats entiti from db
+        log.info("Fetching seats for screen id: {}", screenId);
         List<Seat> seats = seatRepository.findByScreenId(screenId);
 
         return seats.stream().map(seat -> {
@@ -59,6 +62,7 @@ public class SeatService {
 
     @Transactional
     public void clearSeatsByScreen(Long screenId) {
+        log.info("Clearing seats for screen id: {}", screenId);
         seatRepository.deleteByScreenId(screenId);
     }
 }

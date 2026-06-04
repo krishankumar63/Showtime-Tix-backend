@@ -65,6 +65,8 @@ public class AuthServiceImpl implements AuthService {
         user.setRefreshTokenExpiry(jwtTokenProvider.getExpiryDateFromToken(refreshToken).toInstant());
         userRepository.save(user);
 
+        log.info("User {} logged in successfully", authentication.getName());
+
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookieService.createAccessTokenCookie(accessToken).toString())
                 .header(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(refreshToken).toString())
@@ -99,6 +101,8 @@ public class AuthServiceImpl implements AuthService {
         user.setRoles(roles);
         userRepository.save(user);
 
+        log.info("User {} registered successfully with email {}", user.getUsername(), user.getEmail());
+
         return "User registered successfully.";
     }
 
@@ -110,10 +114,13 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByRefreshToken(requestRefreshToken)
                 .orElseThrow(() -> new RuntimeException("Refresh token not found."));
 
+
         if (user.getRefreshTokenExpiry().isBefore(Instant.now())) {
             user.setRefreshToken(null);
             user.setRefreshTokenExpiry(null);
             userRepository.save(user);
+            log.warn("Refresh token expired for user={}", user.getEmail());
+
             throw new RuntimeException("Refresh token has expired. Please log in again.");
         }
 
@@ -127,6 +134,8 @@ public class AuthServiceImpl implements AuthService {
         user.setRefreshToken(newRefreshToken);
         user.setRefreshTokenExpiry(jwtTokenProvider.getExpiryDateFromToken(newRefreshToken).toInstant());
         userRepository.save(user);
+
+        log.info("Tokens refreshed successfully for user={}", user.getEmail());
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookieService.createAccessTokenCookie(newAccessToken).toString())
@@ -167,6 +176,8 @@ public class AuthServiceImpl implements AuthService {
         ResponseCookie refreshCookie = cookieService.deleteCookie("refreshToken");
 
         SecurityContextHolder.clearContext();
+
+        log.info("User {} logged out successfully", auth != null ? auth.getName() : "unknown");
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
