@@ -1,5 +1,4 @@
 package com.example.MovieBooking.controller;
-
 import com.example.MovieBooking.dto.requestDto.LoginDto;
 import com.example.MovieBooking.dto.requestDto.RegisterDto;
 import com.example.MovieBooking.dto.responseDto.UserResponseDto;
