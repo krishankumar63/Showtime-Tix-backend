@@ -1,10 +1,10 @@
 package com.example.MovieBooking.controller;
 
 import com.example.MovieBooking.dto.requestDto.LoginDto;
-import com.example.MovieBooking.dto.requestDto.RefreshTokenRequestDto;
 import com.example.MovieBooking.dto.requestDto.RegisterDto;
 import com.example.MovieBooking.dto.responseDto.UserResponseDto;
 import com.example.MovieBooking.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,11 +41,10 @@ public class AuthController {
         return ResponseEntity.ok(userResponse);
     }
 
-    // --- FIXED REFRESH ENDPOINT ---
+
     @PostMapping("/refresh")
-    public ResponseEntity<String> refreshToken(@RequestBody RefreshTokenRequestDto refreshTokenRequestDto) {
-        // ⚡ FIX: Service now returns ResponseEntity<String> with new cookies
-        return authService.refreshToken(refreshTokenRequestDto);
+    public ResponseEntity<String> refreshToken(HttpServletRequest request) {
+        return authService.refreshToken(request);
     }
 
 }

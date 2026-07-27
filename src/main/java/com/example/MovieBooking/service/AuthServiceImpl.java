@@ -1,7 +1,6 @@
 package com.example.MovieBooking.service;
 
 import com.example.MovieBooking.dto.requestDto.LoginDto;
-import com.example.MovieBooking.dto.requestDto.RefreshTokenRequestDto;
 import com.example.MovieBooking.dto.requestDto.RegisterDto;
 import com.example.MovieBooking.dto.responseDto.UserResponseDto;
 import com.example.MovieBooking.entity.User;
@@ -10,6 +9,8 @@ import com.example.MovieBooking.entity.type.Role;
 import com.example.MovieBooking.repository.UserRepository;
 import com.example.MovieBooking.security.JwtTokenProvider;
 import com.example.MovieBooking.security.CookieService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -46,6 +47,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public ResponseEntity<String> login(LoginDto loginDto) {
+        // here with .authenticate we are checking the username and password against the database
+        // using AuthenticationManager, which will use our CustomUserDetailsService
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         loginDto.getUsernameOrEmail(),
@@ -58,6 +61,7 @@ public class AuthServiceImpl implements AuthService {
         String accessToken = jwtTokenProvider.generateAccessToken(authentication);
         String refreshToken = jwtTokenProvider.generateRefreshToken(authentication);
 
+        // not creating new user here, just updating the existing user's refresh token in the database
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
@@ -108,38 +112,53 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public ResponseEntity<String> refreshToken(RefreshTokenRequestDto refreshTokenRequestDto) {
-        String requestRefreshToken = refreshTokenRequestDto.getRefreshToken();
+    public ResponseEntity<String> refreshToken(HttpServletRequest request) {
 
-        User user = userRepository.findByRefreshToken(requestRefreshToken)
-                .orElseThrow(() -> new RuntimeException("Refresh token not found."));
+        // 1. Read refresh token from HttpOnly cookie
+        String requestRefreshToken = getRefreshTokenFromCookie(request);
 
-
-        if (user.getRefreshTokenExpiry().isBefore(Instant.now())) {
-            user.setRefreshToken(null);
-            user.setRefreshTokenExpiry(null);
-            userRepository.save(user);
-            log.warn("Refresh token expired for user={}", user.getEmail());
-
-            throw new RuntimeException("Refresh token has expired. Please log in again.");
+        // 2. Validate JWT signature and expiration
+        if (!jwtTokenProvider.validateToken(requestRefreshToken)) {
+            throw new RuntimeException("Invalid or expired refresh token.");
         }
 
+        // 3. Extract email from JWT
+        String email = jwtTokenProvider.getUsername(requestRefreshToken);
+
+        // 4. Load user from database
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found."));
+
+        // 5. Ensure this is the currently active refresh token
+        if (!requestRefreshToken.equals(user.getRefreshToken())) {
+            throw new RuntimeException("Refresh token mismatch.");
+        }
+
+        // 6. Generate roles string
         String rolesStr = user.getRoles().stream()
                 .map(Enum::name)
                 .collect(Collectors.joining(","));
 
-        String newAccessToken = jwtTokenProvider.generateAccessTokenFromEmail(user.getEmail(), rolesStr);
-        String newRefreshToken = jwtTokenProvider.generateRefreshTokenFromEmail(user.getEmail(), rolesStr);
+        // 7. Generate new tokens
+        String newAccessToken =
+                jwtTokenProvider.generateAccessTokenFromEmail(user.getEmail(), rolesStr);
 
+        String newRefreshToken =
+                jwtTokenProvider.generateRefreshTokenFromEmail(user.getEmail(), rolesStr);
+
+        // 8. Save the new refresh token (rotation)
         user.setRefreshToken(newRefreshToken);
-        user.setRefreshTokenExpiry(jwtTokenProvider.getExpiryDateFromToken(newRefreshToken).toInstant());
+        user.setRefreshTokenExpiry(
+                jwtTokenProvider.getExpiryDateFromToken(newRefreshToken).toInstant());
+
         userRepository.save(user);
 
-        log.info("Tokens refreshed successfully for user={}", user.getEmail());
-
+        // 9. Send new cookies
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookieService.createAccessTokenCookie(newAccessToken).toString())
-                .header(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(newRefreshToken).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        cookieService.createAccessTokenCookie(newAccessToken).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        cookieService.createRefreshTokenCookie(newRefreshToken).toString())
                 .body("Tokens refreshed successfully.");
     }
 
@@ -184,4 +203,20 @@ public class AuthServiceImpl implements AuthService {
                 .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .body("Logged out successfully");
     }
+
+    private String getRefreshTokenFromCookie(HttpServletRequest request) {
+
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("refreshToken".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+
+        throw new RuntimeException("Refresh token not found.");
+    }
+
 }

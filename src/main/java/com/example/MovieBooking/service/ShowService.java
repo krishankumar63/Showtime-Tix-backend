@@ -197,7 +197,6 @@ public class ShowService {
     private ShowResponseDto mapToShowResponseDto(Show show) {
         ShowResponseDto dto = modelMapper.map(show, ShowResponseDto.class);
         dto.setMovieTitle(show.getMovie().getTitle());
-        dto.setMoviePosterUrl(show.getMovie().getPosterUrl());
         dto.setScreenName(show.getScreen().getName());
         dto.setTheaterName(show.getScreen().getTheater().getName());
         return dto;

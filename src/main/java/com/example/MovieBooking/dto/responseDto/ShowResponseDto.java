@@ -17,9 +17,8 @@ public class ShowResponseDto implements Serializable {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
 
-    // Flattened data from the Movie entity
+    // we need movieTitle on Admin show manager we are using it
     private String movieTitle;
-    private String moviePosterUrl;
 
     // Flattened data from the Screen and Theater entities
     private String screenName;

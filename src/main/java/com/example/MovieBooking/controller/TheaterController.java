@@ -40,7 +40,6 @@ public class TheaterController {
         return new ResponseEntity<>(theaters, HttpStatus.OK);
     }
 
-
     // --- Admin Endpoints ---
 
     @PostMapping

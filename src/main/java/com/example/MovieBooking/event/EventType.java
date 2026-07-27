@@ -1,0 +1,22 @@
+package com.example.MovieBooking.event;
+
+public enum EventType {
+
+    PAYMENT_INITIATED,
+    PAYMENT_SUCCESS,
+    PAYMENT_FAILED,
+    PAYMENT_REFUNDED,
+
+    BOOKING_STARTED,
+    BOOKING_CONFIRMED,
+    BOOKING_CANCELLED,
+    BOOKING_FAILED,
+
+    USER_REGISTERED,
+    USER_LOGGED_IN,
+    USER_LOGGED_OUT,
+
+    SEAT_LOCKED,
+    SEAT_RELEASED,
+    SEAT_BOOKED
+}

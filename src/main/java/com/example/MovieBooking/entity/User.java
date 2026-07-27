@@ -27,7 +27,7 @@ public class User {
     @Column(nullable = false)
     private String username;
 
-    @Column(nullable = true) // Null for Google OAuth users
+    @Column(nullable = true) // null for Google OAuth users
     private String password;
 
     @Column(nullable = false, unique = true)
@@ -38,7 +38,7 @@ public class User {
 
     private String providerId; //This field stores the unique user ID given by the OAuth provider
 
-
+    //to store multiple roles for a user, we create a separate table for roles
     @ElementCollection(fetch = FetchType.EAGER) // EAGER is often best for security roles
     @CollectionTable(
             name = "user_roles", // This will be the name of the new table

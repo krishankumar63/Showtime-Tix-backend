@@ -199,7 +199,7 @@ public class BookingService {
         dto.setBookingTime(booking.getBookingTime());
         dto.setTotalAmount(booking.getTotalAmount());
 
-        Show show = booking.getShow();
+        Show show = booking.getShow(); //temp variable to avoid multiple calls to booking.getShow()
         dto.setMovieTitle(show.getMovie().getTitle());
         dto.setTheaterName(show.getScreen().getTheater().getName());
         dto.setScreenName(show.getScreen().getName());

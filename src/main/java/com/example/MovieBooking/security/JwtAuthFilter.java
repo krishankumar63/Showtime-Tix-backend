@@ -41,7 +41,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
 
-            // Now fetches token from Cookie instead of just the Header
+            // fetches token from Cookie
             String token = getJwtFromRequest(request);
             // Log whether token was found or not
             if (token == null) {
@@ -54,9 +54,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 // Token is valid, set authentication in context
                 //extract username from token
                 String username = tokenProvider.getUsername(token);
+                //extract user details from database using username , why doing database call for each request?
+                //because we need to get the latest user details and authorities from database for each request, in case user roles or permissions have changed since the token was issued.
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                //Even though the user didn't provide a password this time (they provided a JWT) ,
                 // for every request we need to create an authentication token to fill security context
                 UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
                         userDetails,
@@ -80,7 +81,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
      * Extracts the JWT from either the "accessToken" cookie or the Authorization header.
      */
     private String getJwtFromRequest(HttpServletRequest request) {
-        // 1. Try to get the token from Cookies (Primary for Web)
+        // 1. Try to get the token from Cookies (Primary for Web ,Potman testing)
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
@@ -90,7 +91,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
 
-        // 2. Fallback: Try to get from Authorization Header (Useful for Postman testing)
+        // 2. Fallback: Try to get from Authorization Header (to support multiple clients like mobile apps, etc.)
         String bearerToken = request.getHeader("Authorization");
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
             return bearerToken.substring(7);

@@ -31,12 +31,12 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(Authentication authentication) {
-        String username = authentication.getName();
+        String username = authentication.getName(); // it is email only, because we are using email as username in our UserDetailsService
         return generateToken(username, authentication.getAuthorities(), jwtAccessExpirationMs);
     }
 
     public String generateRefreshToken(Authentication authentication) {
-        String username = authentication.getName();
+        String username = authentication.getName(); // it is email only, because we are using email as username in our UserDetailsService
         return generateToken(username, authentication.getAuthorities(), jwtRefreshExpirationMs);
     }
 
