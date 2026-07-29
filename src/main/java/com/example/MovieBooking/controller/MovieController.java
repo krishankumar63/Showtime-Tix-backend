@@ -20,10 +20,14 @@ public class MovieController {
 
     private final MovieService movieService;
 
-
     @GetMapping("/getallmovies")
     public ResponseEntity<List<MovieResponseDto>> getAllMovies(){
         return ResponseEntity.ok(movieService.getAllMovies());
+    }
+
+    @GetMapping("/movieswith-activeshows")
+    public ResponseEntity<List<MovieResponseDto>> getAllMoviesWithActiveShows(){
+        return ResponseEntity.ok(movieService.getAllMoviesWithActiveShows());
     }
 
     // Prefixing keys prevents collisions between a genre name and an ID

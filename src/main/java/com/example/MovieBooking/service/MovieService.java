@@ -83,8 +83,16 @@ public class MovieService {
         return convertToDto(savedMovie);
     }
 
-    @Cacheable(cacheNames = "movies", key = "'all'")
+    @Cacheable(cacheNames = "movies", key = "'all-movies'")
     public List<MovieResponseDto> getAllMovies() {
+        List<Movie> movies = movieRepository.findAll();
+        return movies.stream()
+                .map(this::convertToDto)
+                .toList();
+    }
+
+    @Cacheable(cacheNames = "movies", key = "'all-active-shows'")
+    public List<MovieResponseDto> getAllMoviesWithActiveShows() {
         //only fetch movies that have at least one active show
         List<Movie> movies = movieRepository.findMoviesWithActiveShows();
         return movies.stream()
