@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 
@@ -93,6 +94,22 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(errorDetails, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorDetailsDto> handleResponseStatusException(
+            ResponseStatusException ex,
+            WebRequest request) {
+
+        log.warn("ResponseStatusException: {}", ex.getReason());
+
+        ErrorDetailsDto errorDetails = new ErrorDetailsDto(
+                LocalDateTime.now(),
+                ex.getReason(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(errorDetails, ex.getStatusCode()); // respects 401, 404, etc.
     }
 
     @ExceptionHandler(RuntimeException.class)
