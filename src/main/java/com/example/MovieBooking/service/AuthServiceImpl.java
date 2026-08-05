@@ -117,9 +117,14 @@ public class AuthServiceImpl implements AuthService {
         // 1. Read refresh token from HttpOnly cookie
         String requestRefreshToken = getRefreshTokenFromCookie(request);
 
+        // 1a. Guard against missing cookie (no cookie sent at all)
+        if (requestRefreshToken == null || requestRefreshToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "No refresh token provided.");
+        }
+
         // 2. Validate JWT signature and expiration
         if (!jwtTokenProvider.validateToken(requestRefreshToken)) {
-            throw new RuntimeException("Invalid or expired refresh token.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token.");
         }
 
         // 3. Extract email from JWT
@@ -127,11 +132,11 @@ public class AuthServiceImpl implements AuthService {
 
         // 4. Load user from database
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found."));
 
         // 5. Ensure this is the currently active refresh token
         if (!requestRefreshToken.equals(user.getRefreshToken())) {
-            throw new RuntimeException("Refresh token mismatch.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token mismatch.");
         }
 
         // 6. Generate roles string
